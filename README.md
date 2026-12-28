@@ -8,7 +8,7 @@ Open it at [forms.penkosoftware.org](https://forms.penkosoftware.org/).
 
 - **Private by design**: no accounts, no tracking and no uploads. Your forms and answers stay on your computer.
 - **Saved as you work**: your form is still there after a refresh, with a list of files and a Trash.
-- **Works offline**: the whole app is one HTML file you can keep and open from disk.
+- **Works offline**: after your first visit, the website opens without internet. The whole app is also one HTML file you can keep and open from disk.
 - **Sixteen question types**: short text, paragraph, single choice, multiple choice, dropdown, scale, grid, checkbox grid, number, date, time, email, rating, file, calculation and section.
 - **Pictures** in any question, and an **Other** option for answers in people's own words.
 - **25 templates**: teaching, quizzes, community, work and planning.

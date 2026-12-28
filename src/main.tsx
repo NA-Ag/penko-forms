@@ -5,6 +5,7 @@ import {template} from './catalogue'
 import {spanish,t} from './language'
 import type {Form} from './model'
 import {startWorkspace} from './private/workspace'
+import {keepOffline} from './offline'
 import {start} from './saving/autosave'
 import {Recovery} from './saving/Recovery'
 import {close,fresh,getState,load,set} from './store'
@@ -28,3 +29,4 @@ async function open(){
  createRoot(document.getElementById('root')!).render(<Recovery><App/></Recovery>)
 }
 void open()
+keepOffline()

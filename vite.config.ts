@@ -17,7 +17,7 @@ function lock(source:string){
 function page(code:string,css:string,payload=''){
  const icon='data:image/svg+xml;base64,'+fs.readFileSync(local('src/icon.svg')).toString('base64')
  const script=code.replace(/<\/(script)/gi,'<\\/$1').replace(/<!--/g,'<\\!--')
- return lock('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><title>Penko Forms</title><link rel="icon" href="'+icon+'"><style>'+css+'</style></head><body spellcheck="false"><div id="root"></div>'+payload+'<script>'+script+'</script></body></html>')
+ return lock('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="'+policy+(payload?'':"; worker-src 'self'")+'"><title>Penko Forms</title><link rel="icon" href="'+icon+'"><style>'+css+'</style></head><body spellcheck="false"><div id="root"></div>'+payload+'<script>'+script+'</script></body></html>')
 }
 function parts(output:Rollup.OutputBundle|Rollup.RollupOutput['output']){
  const files=Object.values(output)
