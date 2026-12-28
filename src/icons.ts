@@ -1,4 +1,4 @@
-const paths={
+export const paths={
  files:'M3 19V5h7l2 3h9v11z M3 11h18',
  new:'M12 4v16M4 12h16',
  open:'M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5',
@@ -23,3 +23,5 @@ const paths={
  desktopRecord:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
  collapse:'M9 6l6 6-6 6'
 }
+
+export type IconName=keyof typeof paths

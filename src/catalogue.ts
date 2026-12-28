@@ -1,7 +1,10 @@
+import {setSpanish,spanish,t} from './language'
+import {id,question,types,type Calculation,type Form,type Question,type QuestionType} from './model'
+
 // Each item pairs the two original labels. A question's choice order is shared.
-const categories=['Essentials|Básicos','Teaching|Enseñanza','Quizzes|Pruebas','Community|Comunidad','Work|Trabajo','Planning|Planificación']
-const localPair=s=>s.split('|')[es?1:0]||s.split('|')[0]
-const catalogue=[
+export const categories=['Essentials|Básicos','Teaching|Enseñanza','Quizzes|Pruebas','Community|Comunidad','Work|Trabajo','Planning|Planificación']
+export const localPair=(s:string)=>s.split('|')[spanish()?1:0]||s.split('|')[0]
+export const catalogue:[number,string,...string[]][]=[
  [1,'Exit ticket|Boleto de salida','short:Today’s topic|Tema de hoy','rating:How confident do you feel?|¿Qué tanta confianza tienes?','long:Explain one idea in your own words.|Explica una idea con tus propias palabras.','long:What should we revisit?|¿Qué debemos repasar?'],
  [1,'Reading journal|Diario de lectura','short:Book title|Título del libro','number:Pages read|Páginas leídas','short:Whose perspective shapes this chapter?|¿Desde qué perspectiva se narra este capítulo?','long:Quote a clue and predict what happens next.|Cita una pista y predice lo que ocurrirá.'],
  [1,'Peer review|Revisión entre pares','short:Project title|Título del proyecto','rating:Clarity of the main idea|Claridad de la idea principal','long:Which example worked best and why?|¿Qué ejemplo funcionó mejor y por qué?','long:Suggest one specific revision.|Sugiere un cambio concreto.'],
@@ -23,16 +26,61 @@ const catalogue=[
  [5,'Inventory check|Control de inventario','short:Item|Artículo','number:Opening stock|Existencias iniciales','number:Received|Entradas','number:Used|Salidas','total:Available before use|Disponible antes del uso:2:+:3','total:Closing stock|Existencias finales:5:-:4'],
  [5,'Meeting actions|Acuerdos de reunión','date:Meeting date|Fecha de reunión','short:Decision|Decisión','long:Next action|Próxima acción','short:Responsible team|Equipo responsable','date:Due date|Fecha límite','choice:Status|Estado:Planned|Pendiente:In progress|En curso:Done|Completado']
 ]
-function expandTemplate(i,f){
- const [category,name,...items]=catalogue[i-5]
+function expandTemplate(i:number,f:Form){
+ const [category,,...items]=catalogue[i-5]
  f.theme=['iris','sea','ink','forest','rose','iris'][category]
  items.forEach((entry,n)=>{
   const [spec,key]=entry.split('=')
   const [type,label,...opts]=spec.split(':')
-  const q=question(type,localPair(label),type==='total'?[]:opts.map(localPair))
+  const q=question(type as QuestionType,localPair(label),type==='total'?[]:opts.map(localPair))
   if(key){q.required=true;q.key=localPair(key)}
-  if(type==='total')q.math={a:f.questions[opts[0]-1].id,op:opts[1],b:f.questions[opts[2]-1].id}
+  if(type==='total')q.math={a:f.questions[Number(opts[0])-1].id,op:opts[1] as Calculation['op'],b:f.questions[Number(opts[2])-1].id}
   if(n===3&&items.length>=5)q.page=true
   f.questions.push(q)
  })
 }
+
+export function template(i:number,bilingual=true):Form{
+ const q=(kind:QuestionType,label:string,opts?:string[])=>({...question(kind,label,opts),required:true})
+ const yes=t('Yes','Sí'),no='No'
+ const f:Form={format:'forms1',id:id(),title:titles()[i],description:'',questions:[],replies:[]}
+ if(i===0)f.questions=[question('short',t('Your question','Tu pregunta'))]
+ if(i===1){
+  f.description=t('Help shape the next workshop.','Ayuda a preparar el próximo taller.')
+  const a=q('rating',t('How useful was the workshop?','¿Qué tan útil fue el taller?'))
+  a.hint=t('1 · Not useful     5 · Very useful','1 · Nada útil     5 · Muy útil')
+  const b=q('choice',t('Would you join another session?','¿Participarías en otra sesión?'),[yes,no])
+  const c=question('long',t('What should we explore next?','¿Qué tema te interesa para la próxima sesión?'))
+  c.when={id:b.id,op:'is',value:yes}
+  f.questions=[a,b,c]
+ }
+ if(i===2){
+  const a=q('choice','12 × 4',['42','48','64']),b=q('number','125 − 37'),c=q('short',t('Capital of Mexico','Capital de México'))
+  a.key='48';b.key='88';c.key=t('Mexico City','Ciudad de México')
+  f.questions=[a,b,c]
+ }
+ if(i===3){
+  const a=q('number',t('Quantity','Cantidad')),b=q('number',t('Unit cost','Costo unitario'))
+  const c=q('total','Total');c.math={a:a.id,b:b.id,op:'*'}
+  f.questions=[a,b,c]
+ }
+ if(i===4)f.questions=[q('short',t('Display name','Nombre para mostrar')),q('date',t('Preferred date','Fecha preferida')),q('multiple',t('Sessions','Sesiones'),[t('Morning','Mañana'),t('Afternoon','Tarde')]),question('email',t('Contact email','Correo de contacto'))]
+ if(i>=5)expandTemplate(i,f)
+ if(bilingual&&i){
+  const original=spanish()
+  setSpanish(!original)
+  const alt=template(i,false)
+  setSpanish(original)
+  f.lang=original?'es':'en'
+  f.alt={title:alt.title,description:alt.description}
+  f.questions.forEach((q,j)=>{
+   const {label,hint,options}=alt.questions[j]
+   q.alt={label,hint,options}
+   if(q.type==='short'&&q.key)q.altKey=alt.questions[j].key
+  })
+ }
+ return f
+}
+export const titles=()=>[t('Untitled form','Formulario sin título'),t('Workshop feedback','Opiniones del taller'),t('Quick quiz','Prueba rápida'),t('Cost estimate','Presupuesto'),t('Event sign-up','Registro al evento'),...catalogue.map(entry=>localPair(entry[1]))]
+export const names=()=>[t('Short text','Texto breve'),t('Paragraph','Párrafo'),t('Single choice','Una opción'),t('Multiple choice','Varias opciones'),t('Number','Número'),t('Date','Fecha'),t('Email','Correo'),t('Rating','Valoración'),t('Calculation','Cálculo'),t('Section','Sección')]
+export const typeName=(q:Question)=>names()[types.indexOf(q.type)]
