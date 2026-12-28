@@ -4,6 +4,7 @@ import {createPortal} from 'react-dom'
 import {template} from './catalogue'
 import {Design} from './components/Design'
 import {FormView} from './components/FormView'
+import {useKeyboard} from './components/Keyboard'
 import {Properties} from './components/Properties'
 import {Results} from './components/Results'
 import {AddQuestion,Calculations} from './components/dialogs/AddQuestion'
@@ -14,8 +15,13 @@ import {Templates,openLibrary,openProject,save,share} from './components/dialogs
 import {Button,Logo,RailButton,formStyle} from './components/ui'
 import {download} from './files'
 import {spanish,t,toggleLanguage,useLanguage} from './language'
-import {id,packReply,version,type Evaluation} from './model'
+import {id,now,packReply,version,type Evaluation} from './model'
+import {PrivatePanel} from './private/PrivatePanel'
+import {warn as allowOutput} from './private/workspace'
 import {importReplies} from './replies'
+import {safeToClose} from './saving/autosave'
+import {keepPreferences} from './saving/preferences'
+import {SaveNotice,SaveStatus} from './saving/SavedFiles'
 import {alertBox,close,fresh,getState,printPaper,redo,safe,set,show,undo,useStore,type Mode} from './store'
 
 const slideTime=300
@@ -37,7 +43,7 @@ function Dialog({children}:{children:ReactNode}){
 function Preview(){
  const {form}=useStore()
  async function test(state:Evaluation){
-  download(form.title+'.preply',await packReply(form,{format:'reply1',version:await version(form),id:id(),answers:state.answers}))
+  download(form.title+'.preply',await packReply(form,{format:'reply1',version:await version(form),id:id(),answers:state.answers,sent:now()}))
   alertBox(t('Test score · ','Puntuación de prueba · ')+state.score+' / '+state.max)
  }
  return <>
@@ -47,14 +53,17 @@ function Preview(){
  </>
 }
 
+const printForm=()=>safe(()=>allowOutput(()=>{const {form}=getState();printPaper(<article className="paper" {...formStyle(form)}><FormView form={form} paper/></article>)}))
+
 export function App(){
- useLanguage()
+ useLanguage();useKeyboard(printForm)
  const s=useStore(),{form,mode,dirty,dark}=s,locked=!!form.replies.length
  const open=mode==='design'&&s.panel&&!locked,work=useRef<HTMLDivElement>(null)
+ useEffect(()=>keepPreferences({dark,spanish:spanish()}))
  useEffect(()=>{document.documentElement.classList.toggle('dark',dark)},[dark])
  useLayoutEffect(()=>{work.current!.scrollTop=0},[mode])
  useEffect(()=>{
-  const warn=(e:BeforeUnloadEvent)=>{if(getState().dirty)e.preventDefault()}
+  const warn=(e:BeforeUnloadEvent)=>{if(getState().dirty&&!safeToClose())e.preventDefault()}
   window.addEventListener('beforeunload',warn)
   return()=>window.removeEventListener('beforeunload',warn)
  },[])
@@ -86,7 +95,7 @@ export function App(){
       {mode==='design'?<Design/>:mode==='results'?<Results/>:<Preview/>}
      </article>
     </div>
-    <footer>{(dirty?t('● Unsaved   ·   ','● Sin guardar   ·   '):'')+form.questions.length+t(' fields    /    ',' campos    /    ')+form.replies.length+t(' responses',' respuestas')}</footer>
+    <footer><SaveStatus dirty={dirty}/>{form.questions.length+t(' fields    /    ',' campos    /    ')+form.replies.length+t(' responses',' respuestas')}</footer>
    </main>
    <nav id="tools">
     <RailButton icon="insert" disabled={locked} onClick={()=>show(<AddQuestion/>)}>{t('Add','Añadir')}</RailButton>
@@ -95,7 +104,7 @@ export function App(){
     <RailButton icon="layout" disabled={locked} onClick={()=>show(<Flow/>)}>{t('Flow','Flujo')}</RailButton>
     <RailButton icon="files" onClick={()=>safe(()=>show(<Office/>))}>Office</RailButton>
     <RailButton icon="data" onClick={importReplies}>{t('Import','Importar')}</RailButton>
-    <RailButton icon="layout" onClick={()=>safe(()=>printPaper(<article className="paper" {...formStyle(form)}><FormView form={form} paper/></article>))}>{t('Print','Imprimir')}</RailButton>
+    <RailButton icon="layout" onClick={printForm}>{t('Print','Imprimir')}</RailButton>
     <RailButton icon="files" onClick={()=>show(<Help/>)}>{t('Help','Ayuda')}</RailButton>
    </nav>
    <SidePanel open={open}>
@@ -103,6 +112,8 @@ export function App(){
     <Properties/>
    </SidePanel>
   </div>
+  <SaveNotice/>
+  <PrivatePanel/>
   {s.dialog&&<Dialog>{s.dialog}</Dialog>}
   {s.paper&&createPortal(s.paper,document.body)}
  </>

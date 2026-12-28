@@ -1,21 +1,23 @@
 import {useState} from 'react'
 import {names} from '../../catalogue'
 import {t} from '../../language'
-import {numeric,question,scriptFields,types,type Question,type QuestionType} from '../../model'
-import {change,close,useStore} from '../../store'
+import {choices,grids,numeric,question,scriptFields,types,type Question,type QuestionType} from '../../model'
+import {change,close,getState,useStore} from '../../store'
 import {Button,TextField} from '../ui'
 import {Action,Cancel} from './Messages'
 
 export function AddQuestion(){
  const {form}=useStore(),nums=form.questions.filter(numeric)
  function add(type:QuestionType,name:string){
-  const q=question(type,name,['A','B'])
+  const q=question(type,name,choices({type} as Question)||grids({type} as Question)?['A','B']:[])
   if(type==='total')q.math={a:nums[0].id,b:nums[1].id,op:'+'}
-  change(f=>f.questions.push(q)-1,'',{mode:'design',panel:true})
+  // A calculation goes last, after the numbers it uses. Anything else goes below the selected question.
+  change(f=>{const at=type==='total'?f.questions.length:Math.min(getState().at+1,f.questions.length);f.questions.splice(at,0,q);return at},'',{mode:'design',panel:true})
+  requestAnimationFrame(()=>document.querySelector('main .selected')?.scrollIntoView({block:'nearest'}))
  }
  return <>
   <h2>{t('Add question','Añadir pregunta')}</h2>
-  {types.map((type,i)=><Action key={type} disabled={form.questions.length>=200||type==='total'&&nums.length<2} onClick={()=>add(type,names()[i])}>{names()[i]}</Action>)}
+  <div className="typeList">{types.map((type,i)=><Action key={type} disabled={form.questions.length>=200||type==='total'&&nums.length<2} onClick={()=>add(type,names()[i])}>{names()[i]}</Action>)}</div>
   <small>{t('Calculations need two earlier numeric fields.','Los cálculos requieren dos campos numéricos anteriores.')}</small>
   <Cancel/>
  </>

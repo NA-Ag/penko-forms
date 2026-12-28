@@ -1,6 +1,7 @@
 import {download} from '../../files'
 import {spanish,t} from '../../language'
-import {choices,id,rules,type Form} from '../../model'
+import {buckets,choices,grids,id,maxProject,rules,type Form} from '../../model'
+import {warn} from '../../private/workspace'
 import {fail,set,useStore} from '../../store'
 import {localText} from '../FormView'
 import {Button,Row,symbols} from '../ui'
@@ -20,7 +21,7 @@ export function OfficeButtons({sections,suffix=t('Worksheet','Hoja de trabajo')}
    add('h2',title)
    for(const line of lines)for(const text of line.split('\n'))add('p',text)
   }
-  download(filename+'.html','<!doctype html>'+doc.documentElement.outerHTML,'text/html;charset=utf-8')
+  warn(()=>download(filename+'.html','<!doctype html>'+doc.documentElement.outerHTML,'text/html;charset=utf-8'))
  }
  function thought(){
   const pages=sections().map(({title,lines})=>({
@@ -28,8 +29,8 @@ export function OfficeButtons({sections,suffix=t('Worksheet','Hoja de trabajo')}
    links:[],items:[],edges:[],ink:[],sources:[form.title]
   }))
   const raw=JSON.stringify({format:'thought1',id:id(),title:form.title,pages})
-  if(raw.length>20000000||pages.some(p=>p.body.length>1000000))return fail()
-  download(filename+'.pthought',raw)
+  if(raw.length>maxProject||pages.some(p=>p.body.length>1000000))return fail()
+  warn(()=>download(filename+'.pthought',raw))
  }
  return <>
   <small>{t('Writer and Thought exports are readable files. Report exports include the displayed results and review notes.','Las exportaciones a Writer y Thought son archivos legibles. Los informes incluyen los resultados y notas de revisión que se muestran.')}</small>
@@ -42,7 +43,10 @@ function worksheet(form:Form):Section[]{
   const lines:string[]=[]
   if(q.when)lines.push(t('Only if ','Solo si ')+rules(q).map(r=>'#'+ref(r.id)+' '+symbols[r.op]+' '+text.option(form.questions[ref(r.id)-1],r.value)).join(q.any?t(' OR ',' O '):t(' AND ',' Y ')))
   if(text.hint(q))lines.push(text.hint(q))
-  if(choices(q))lines.push(...q.options.map(opt=>(q.type==='choice'?'○ ':'□ ')+text.option(q,opt)))
+  if(choices(q))lines.push(...q.options.map(opt=>(q.type==='multiple'?'□ ':'○ ')+text.option(q,opt)),...(q.other?[t('Other: ','Otra: ')+'________________']:[]))
+  else if(q.type==='scale')lines.push([text.end(q,'low'),...buckets(q).map(n=>'○ '+n),text.end(q,'high')].filter(Boolean).join('   '))
+  else if(grids(q))lines.push(...q.rows!.map(row=>text.row(q,row)+':   '+q.options.map(o=>(q.type==='grid'?'○ ':'□ ')+text.option(q,o)).join('   ')))
+  else if(q.type==='file')lines.push('□ '+t('Attach the file','Adjunta el archivo'))
   else if(q.type==='rating')lines.push('①   ②   ③   ④   ⑤')
   else if(q.math)lines.push('#'+ref(q.math.a)+' '+q.math.op+' #'+ref(q.math.b)+' = __________')
   else if(q.type!=='section')lines.push('________________________________')

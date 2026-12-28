@@ -1,19 +1,27 @@
-export type QuestionType='short'|'long'|'choice'|'multiple'|'number'|'date'|'email'|'rating'|'total'|'section'
+export type QuestionType='short'|'long'|'choice'|'multiple'|'dropdown'|'scale'|'grid'|'checkgrid'|'number'|'date'|'time'|'email'|'rating'|'file'|'total'|'section'
 export type Operator='is'|'not'|'filled'|'gt'|'lt'
 export type Language='en'|'es'
 export type Answer=string|string[]
 export type Answers=Record<string,Answer>
 export interface Rule{id:string;op:Operator;value:string}
 export interface Calculation{a:string;b:string;op:'+'|'-'|'*'|'/'}
-export interface QuestionTranslation{label:string;hint:string;options:string[]}
+export interface QuestionTranslation{label:string;hint:string;options:string[];rows?:string[];low?:string;high?:string}
 export interface Question{
  id:string;label:string;type:QuestionType;options:string[];required:boolean;hint:string;key:string;points:number
  altKey?:string;page?:boolean;correct?:string[];tolerance?:number;feedback?:string
+ /** Grids: the rows, with `options` as columns. */
+ rows?:string[]
+ /** Single and multiple choice: an answer in the person's own words. */
+ other?:boolean
+ /** Scales: first and last number, and what they mean. */
+ min?:number;max?:number;low?:string;high?:string
+ /** A picture kept inside the form as a data address, and its description. */
+ image?:string;imageAlt?:string
  alt?:QuestionTranslation;when?:Rule;more?:Rule[];any?:boolean;math?:Calculation
 }
 export interface Appearance{banner:string;font:string;spacing:string}
 export interface Shuffle{items:boolean;options:boolean}
-export interface Reply{format:'reply1';id:string;version:string;answers:Answers}
+export interface Reply{format:'reply1';id:string;version:string;answers:Answers;sent?:string}
 export interface SealedReply{format:'sealed1';iv:string;wrapped:string;cipher:string}
 export interface Form{
  format:'forms1';id:string;title:string;description:string;questions:Question[];replies:Reply[]
@@ -24,15 +32,24 @@ export type PublicQuestion=Omit<Question,'key'|'altKey'|'points'|'correct'|'tole
 export type PublicForm=Omit<Form,'questions'|'replies'|'privateKey'|'pass'>&{questions:PublicQuestion[]}
 export interface Evaluation{answers:Answers;visible:string[];errors:string[];score:number;max:number}
 
-export const types:QuestionType[]=['short','long','choice','multiple','number','date','email','rating','total','section']
+export const types:QuestionType[]=['short','long','choice','multiple','dropdown','scale','grid','checkgrid','number','date','time','email','rating','file','total','section']
+/** Characters in a project, one picture in a question, and the files attached to one reply. */
+export const maxProject=60000000,maxImage=1500000,maxFiles=10000000
 export const id=():string=>crypto.randomUUID()
-export const numeric=(q:Question)=>['number','total','rating'].includes(q.type)
-export const choices=(q:Question)=>['choice','multiple'].includes(q.type)
+export const numeric=(q:Question)=>['number','total','rating','scale'].includes(q.type)
+export const choices=(q:Question)=>['choice','multiple','dropdown'].includes(q.type)
+export const grids=(q:Question)=>['grid','checkgrid'].includes(q.type)
+/** The answers people can pick, when there is a fixed list. */
+export const buckets=(q:Question):string[]=>choices(q)?q.options:q.type==='rating'?['1','2','3','4','5']:q.type==='scale'?Array.from({length:q.max!-q.min!+1},(_,i)=>String(q.min!+i)):[]
+export const cell=(row:string,column:string)=>row+': '+column
+const cells=(q:Question)=>q.rows!.flatMap(row=>q.options.map(column=>cell(row,column)))
+/** An answer as readable lines. An attached file shows its name. */
+export const shown=(q:Question,v:Answer|undefined):string[]=>v===undefined?[]:q.type==='file'?[v[0]]:[v].flat()
 const validId=(s:unknown)=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s)
 export function check(v:unknown):asserts v{if(!v)throw Error('invalid')}
 export const string=(s:unknown,max=500):s is string=>typeof s==='string'&&s.length<=max
 export function question(type:QuestionType,label:string,options:string[]=[]):Question{
- return {id:id(),label,type,options,required:false,hint:'',key:'',points:1}
+ return {id:id(),label,type,options,required:false,hint:'',key:'',points:1,...(type==='scale'?{min:1,max:5}:type==='grid'||type==='checkgrid'?{rows:['1','2']}:{})}
 }
 export function rules(q:Question):Rule[]{return q.when?[q.when,...(q.more||[])]:[]}
 export function publicForm(input:Form|PublicForm):PublicForm{
@@ -59,22 +76,36 @@ export function validate(input:unknown):Form{
   check(validId(q.id)&&!seen.has(q.id)&&types.includes(q.type)&&string(q.label)&&q.label.trim()&&string(q.hint,1000)&&typeof q.required==='boolean')
   check(Array.isArray(q.options)&&q.options.length<=100&&q.options.every(x=>string(x,200)))
   if(choices(q))check(q.options.length>=2&&q.options.every(x=>x.trim())&&new Set(q.options).size===q.options.length)
+  if(grids(q)){
+   check(Array.isArray(q.rows)&&q.rows.length>0&&q.rows.length<=50&&q.options.length>0&&q.options.length<=30&&[...q.rows,...q.options].every(x=>string(x,200)&&x.trim()))
+   check(new Set(cells(q)).size===q.rows.length*q.options.length)
+  }else check(q.rows===undefined)
+  if(q.type==='scale')check([0,1].includes(q.min!)&&Number.isInteger(q.max)&&q.max!>=2&&q.max!<=10)
+  for(const s of [q.low,q.high])if(s!==undefined)check(q.type==='scale'&&string(s,100))
+  if(q.other!==undefined)check(typeof q.other==='boolean'&&['choice','multiple'].includes(q.type))
+  if(q.image!==undefined){
+   const [head,data]=string(q.image,maxImage)?q.image.split(','):[]
+   check(/^data:image\/(png|jpeg|webp);base64$/.test(head)&&data&&!/[^A-Za-z0-9+/=]/.test(data))
+  }
+  if(q.imageAlt!==undefined)check(string(q.imageAlt))
   check(string(q.key)&&Number.isInteger(q.points)&&q.points>=1&&q.points<=100)
   if(q.page!==undefined)check(typeof q.page==='boolean')
   if(q.correct!==undefined)check(q.type==='multiple'&&answerOK(q,q.correct))
   if(q.tolerance!==undefined)check(q.type==='number'&&Number.isFinite(q.tolerance)&&q.tolerance>=0)
   if(q.feedback!==undefined)check(string(q.feedback,1000))
   if(q.altKey!==undefined)check(string(q.altKey))
-  if(q.key)check(['choice','short','number','rating'].includes(q.type)&&answerOK(q,q.key))
+  if(q.key)check(['choice','dropdown','short','number','rating','scale'].includes(q.type)&&answerOK(q,q.key))
   if(q.alt){
    check(string(q.alt.label)&&string(q.alt.hint,1000)&&Array.isArray(q.alt.options)&&q.alt.options.every(x=>string(x,200)))
-   if(q.alt.options.length)check(choices(q)&&q.alt.options.length===q.options.length&&q.alt.options.every(x=>x.trim())&&new Set(q.alt.options).size===q.options.length)
+   if(q.alt.options.length)check((choices(q)||grids(q))&&q.alt.options.length===q.options.length&&q.alt.options.every(x=>x.trim())&&new Set(q.alt.options).size===q.options.length)
   }
+  if(q.alt?.rows?.length)check(q.rows&&Array.isArray(q.alt.rows)&&q.alt.rows.length===q.rows.length&&q.alt.rows.every(x=>string(x,200)&&x.trim()))
+  for(const s of [q.alt?.low,q.alt?.high])if(s!==undefined)check(string(s,100))
   if(q.more!==undefined)check(q.when&&Array.isArray(q.more)&&q.more.length<=7)
   for(const rule of rules(q)){
    const source=seen.get(rule.id)
    check(source&&source.type!=='section'&&['is','not','filled','gt','lt'].includes(rule.op)&&string(rule.value))
-   if(rule.op!=='filled')check(rule.value.trim()&&answerOK(source,source.type==='multiple'?[rule.value]:rule.value))
+   if(rule.op!=='filled')check(rule.value.trim()&&!grids(source)&&source.type!=='file'&&answerOK(source,source.type==='multiple'?[rule.value]:rule.value))
    if(['gt','lt'].includes(rule.op))check(numeric(source))
   }
   if(q.type==='total')check(q.math&&['+','-','*','/'].includes(q.math.op)&&[q.math.a,q.math.b].every(k=>seen.has(k)&&numeric(seen.get(k)!)))
@@ -83,10 +114,18 @@ export function validate(input:unknown):Form{
  return f
 }
 export function answerOK(q:Question,v:unknown):boolean{
- if(q.type==='multiple')return Array.isArray(v)&&v.length<=q.options.length&&new Set(v).size===v.length&&v.every(x=>q.options.includes(x))
+ const own=(x:unknown)=>!!q.other&&string(x,200)&&!!x.trim()
+ if(q.type==='multiple')return Array.isArray(v)&&new Set(v).size===v.length&&v.filter(x=>!q.options.includes(x)).length<=(q.other?1:0)&&v.every(x=>q.options.includes(x)||own(x))
+ if(grids(q)){
+  const all=new Set(cells(q))
+  if(!Array.isArray(v)||new Set(v).size!==v.length||!v.every(x=>all.has(x)))return false
+  return q.type==='checkgrid'||q.rows!.every(row=>q.options.filter(column=>v.includes(cell(row,column))).length<=1)
+ }
+ if(q.type==='file')return Array.isArray(v)&&v.length===2&&string(v[0],200)&&!!v[0].trim()&&string(v[1],maxFiles)&&!/[^A-Za-z0-9+/=]/.test(v[1])
  if(!string(v,q.type==='long'?5000:500))return false
- if(q.type==='choice')return q.options.includes(v)
- if(q.type==='rating')return /^[1-5]$/.test(v)
+ if(q.type==='choice'||q.type==='dropdown')return q.options.includes(v)||own(v)
+ if(q.type==='rating'||q.type==='scale')return buckets(q).includes(v)
+ if(q.type==='time')return /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
  if(numeric(q))return v.trim()!==''&&Number.isFinite(Number(v))
  if(q.type==='date')return /^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().startsWith(v)
  if(q.type==='email')return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
@@ -133,7 +172,8 @@ export function evaluate(f:Pick<Form,'questions'>,data:Answers):Evaluation{
    if(!v&&Number.isFinite(x)&&Number.isFinite(y))errors.push(q.id)
   }
   const empty=v===undefined||(typeof v==='string'&&!v.trim())||(Array.isArray(v)&&!v.length)
-  if(empty?q.required:!answerOK(q,v))errors.push(q.id)
+  const gaps=q.required&&grids(q)&&!q.rows!.every(row=>q.options.some(column=>v?.includes(cell(row,column))))
+  if(empty?q.required:gaps||!answerOK(q,v))errors.push(q.id)
   else if(!empty)answers[q.id]=v!
   if(gradedField(q)){
    max+=q.points
@@ -149,10 +189,13 @@ export async function version(f:Form|PublicForm){
 export function accept(f:Form,revision:string,input:unknown):Reply{
  const r=input as Reply
  check(r.format==='reply1'&&validId(r.id)&&r.version===revision&&r.answers&&typeof r.answers==='object'&&!Array.isArray(r.answers))
+ check(r.sent===undefined||string(r.sent,17)&&/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(r.sent)&&Number.isFinite(Date.parse(r.sent)))
  const result=evaluate(f,r.answers)
  check(!result.errors.length)
- return {format:r.format,id:r.id,version:revision,answers:result.answers}
+ return {format:r.format,id:r.id,version:revision,answers:result.answers,...(r.sent?{sent:r.sent}:{})}
 }
+/** The moment a reply is made, to the minute. */
+export const now=()=>new Date().toISOString().slice(0,16)+'Z'
 export function csv(rows:unknown[][]){
  return '\ufeff'+rows.map(row=>row.map(value=>{
   let v=Array.isArray(value)?value.join(' | '):String(value??'')
@@ -247,6 +290,9 @@ export function swapBankLanguage(questions:Question[]){
   if(!q.alt)continue
   for(const prop of ['label','hint'] as const)if(q.alt[prop])[q[prop],q.alt[prop]]=[q.alt[prop],q[prop]]
   if(q.type==='short'&&q.altKey&&q.key)[q.key,q.altKey]=[q.altKey,q.key]
+  for(const prop of ['low','high'] as const)if(q.alt[prop]&&q[prop])[q[prop],q.alt[prop]]=[q.alt[prop],q[prop]]
+  if(q.alt.rows?.length)[q.rows,q.alt.rows]=[q.alt.rows,q.rows]
+  if(grids(q)&&q.alt.options.length)[q.options,q.alt.options]=[q.alt.options,q.options]
   if(!choices(q)||!q.alt.options.length)continue
   const values=new Map(q.options.map((v,i)=>[v,q.alt!.options[i]]))
   sets.set(q.id,values)
@@ -256,6 +302,24 @@ export function swapBankLanguage(questions:Question[]){
   q.options=q.alt.options;q.alt.options=old
  }
  for(const q of questions)for(const r of rules(q)){
-  if(r.op!=='filled'&&sets.has(r.id))r.value=sets.get(r.id)!.get(r.value)!
+  if(r.op!=='filled'&&sets.has(r.id))r.value=sets.get(r.id)!.get(r.value)??r.value
  }
+}
+
+const bullet=/^\s*(?:[-*•○□◦]|\(?[a-zA-Z][.)])\s+/
+/** Questions as plain text: one per line, with their options below as a list. */
+export const questionText=(list:Question[])=>list.map(q=>[q.label.replace(/\s*\n\s*/g,' '),...(choices(q)?q.options.map(x=>'- '+x):[])].join('\n')).join('\n\n')
+/** Reads questions copied from a document. A line followed by a list becomes a choice. */
+export function readQuestions(text:string):Question[]{
+ const list:Question[]=[]
+ for(const line of text.split(/\r?\n/)){
+  if(!line.trim())continue
+  const last=list.at(-1)
+  if(last&&bullet.test(line)){
+   const option=line.replace(bullet,'').trim().slice(0,200)
+   if(option&&!last.options.includes(option)&&last.options.length<100)last.options.push(option)
+  }else list.push(question('short',(line.replace(/^\s*\d+\s*[.)]\s*/,'').trim()||line.trim()).slice(0,500)))
+ }
+ for(const q of list){if(q.options.length>1)q.type='choice';else q.options=[]}
+ return list
 }

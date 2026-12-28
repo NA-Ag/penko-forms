@@ -1,12 +1,12 @@
 import {useState} from 'react'
 import {typeName} from '../catalogue'
 import {t} from '../language'
-import {choices,id,rules} from '../model'
+import {buckets,choices,grids,id,rules} from '../model'
 import {change,endEdit,fresh,set,show,useStore} from '../store'
 import {AddQuestion} from './dialogs/AddQuestion'
 import {Appearance,Assessment,Themes,Translations} from './dialogs/FormSettings'
 import {QuestionBank} from './dialogs/QuestionBank'
-import {move} from './Properties'
+import {move} from '../commands'
 import {Button,Row,TextField,symbols} from './ui'
 
 function Cards(){
@@ -25,8 +25,10 @@ function Cards(){
    <small>{String(i+1).padStart(2,'0')+'   /   '+typeName(q)+(q.required?' *':'')}</small>
    <strong>{q.label}</strong>
    {q.hint&&<span>{q.hint}</span>}
-   {choices(q)&&<div>{q.options.map(s=>(q.type==='multiple'?'□  ':'○  ')+s).join('      ')}</div>}
-   {q.type==='rating'&&<div>①   ②   ③   ④   ⑤</div>}
+   {choices(q)&&<div>{q.options.map(s=>(q.type==='multiple'?'□  ':'○  ')+s).join('      ')+(q.other?'      '+t('Other…','Otra…'):'')}</div>}
+   {['rating','scale'].includes(q.type)&&<div>{[q.low,...buckets(q),q.high].filter(Boolean).join('   ')}</div>}
+   {grids(q)&&<div>{q.rows!.join('  /  ')+'\n'+q.options.join('  ·  ')}</div>}
+   {q.image&&<img className="picture" src={q.image} alt={q.imageAlt||''}/>}
    {q.when&&<small>{'↳  '+rules(q).map(r=>ref(r.id)+'  '+symbols[r.op]+'  '+r.value).join(q.any?t(' OR ',' O '):t(' AND ',' Y '))}</small>}
    {q.math&&<div>{'#'+ref(q.math.a)+' '+q.math.op+' #'+ref(q.math.b)}</div>}
   </Button>

@@ -3,6 +3,7 @@ import {template,titles} from '../../catalogue'
 import {download} from '../../files'
 import {t} from '../../language'
 import {bundleQuestions,check,id,swapBankLanguage,validate,type Form} from '../../model'
+import {warn} from '../../private/workspace'
 import {change,chooseFiles,close,fail,safe,show,useStore} from '../../store'
 import {Button,Check,Row,Select} from '../ui'
 import {Action,Cancel} from './Messages'
@@ -37,7 +38,7 @@ function PickQuestions({source,saving=false}:{source:Form;saving?:boolean}){
   const bank:Form={format:'forms1',id:id(),title:source.title,description:'',lang:source.lang,questions,replies:[]}
   try{validate(bank)}catch{return fail()}
   close()
-  if(saving)return download(source.title+'.pbank',JSON.stringify(bank))
+  if(saving)return warn(()=>download(source.title+'.pbank',JSON.stringify(bank)))
   change(f=>{
    if(!f.lang&&source.lang)f.lang=source.lang
    const at=f.questions.length

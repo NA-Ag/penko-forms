@@ -135,6 +135,22 @@ dialog:has(.catalogue){width:min(650px,95vw)}
 .card[draggable] small:first-child:before{content:"⠿  ";cursor:grab}
 .card.dropHere{outline:3px dashed var(--hot)}
 
+/* Private workspace */
+dialog.privatePanel{width:min(480px,94vw);max-height:92dvh;overflow:auto;padding:24px}
+.privatePanel button,.privatePanel input{display:block;width:100%;padding:9px;margin:6px 0}
+.privatePanel button:first-of-type,.privateBadge{background:#244b46;color:white}
+.privatePanel section>div{border-top:1px solid var(--line);padding:12px 0}
+.privatePanel strong,.privatePanel span{display:block}
+.privatePanel [role=alert]{color:#d95848}
+button.privateBadge{position:fixed;bottom:5px;right:86px;z-index:900;padding:5px 10px;border-radius:5px;font-size:12px}
+@media(max-width:720px){button.privateBadge{bottom:66px;right:6px}}
+/* While it is locked, nothing but the lock is visible. */
+.privatePanel.curtain::backdrop,body.locked{background:#122321}
+body.locked :is(#root,.paper),body.locked :is(#root,.paper) *{visibility:hidden!important;transition:none!important;animation:none!important}
+body.locked dialog:not(.privatePanel)::backdrop{display:none}
+.privatePanel.curtain,.privatePanel.curtain::backdrop{animation:none}
+@media print{.privateBadge{display:none}body.locked>*{display:none!important}}
+
 /* Motion */
 button{transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s,transform .15s}
 .brand:hover{transform:scale(1.05)}
@@ -146,3 +162,43 @@ button{transition:background-color .15s,color .15s,border-color .15s,box-shadow 
 /* Penko in the side rail */
 .penko{position:relative;display:grid}
 .penko.moving img{visibility:hidden}
+
+/* Saved files and saving messages */
+.saveStatus{margin-right:14px;font-size:12px;white-space:nowrap}
+.saveStatus:empty{display:none}
+.savedFiles{display:block;margin:12px 0}
+.savedFiles h3{margin:0 0 8px}
+.savedFiles .fileTabs{display:flex;gap:6px;margin-bottom:8px}
+#content .savedFiles .fileTabs button,.savedFiles .fileTabs button{display:block;flex:1;width:auto;margin:0;padding:7px;text-align:center}
+.savedFiles .fileTabs [aria-pressed=true],.savedFiles [aria-current]{box-shadow:inset 0 0 0 2px #7253cd}
+.savedFiles input{box-sizing:border-box;width:100%;margin:0 0 8px}
+.savedFiles .fileRow{display:flex;flex-direction:row;align-items:stretch;gap:4px;margin:4px 0}
+#content .savedFiles .fileRow button,.savedFiles .fileRow button{width:auto;margin:0}
+#content .savedFiles .fileRow .fileName,.savedFiles .fileRow .fileName{display:block;flex:1;min-width:0;padding:8px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.savedFiles .fileName small{display:block;margin-top:3px;font-size:11px;font-weight:400;opacity:.8}
+#content .savedFiles .fileRow .fileAction,.savedFiles .fileRow .fileAction{flex:none;padding:6px 9px;font-size:12px}
+.savedFiles .fileHint{display:block;margin-top:8px;font-size:12px;line-height:1.45}
+.saveNotice{position:fixed;z-index:60;left:50%;bottom:44px;transform:translateX(-50%);box-sizing:border-box;width:min(520px,92vw);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#2b2637;color:#fff;font-size:14px;line-height:1.4;box-shadow:0 8px 28px #0005}
+.saveNotice span{flex:1}
+.saveNotice button{flex:none;width:auto;margin:0;padding:7px 12px;border:1px solid #ffffff70;border-radius:8px;background:transparent;color:#fff}
+@media print{.saveNotice{display:none}}
+
+.picture{width:auto;max-width:100%;max-height:420px;border-radius:8px;justify-self:start}
+.card .picture{max-height:130px}
+.typeList{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+.typeList button{padding:10px}
+.scale{gap:14px}
+.scale .check{flex-direction:column-reverse;gap:4px;margin:4px 0}
+.check>.check{flex:none;margin:0}
+.check>input[type=text]{width:auto;height:auto;flex:1;min-width:90px;padding:8px}
+.gridBox{overflow-x:auto}
+.gridBox table{border-collapse:collapse;width:100%;font-size:14px}
+.gridBox :is(th,td){padding:9px 10px;text-align:center;font-weight:500;border-bottom:1px solid var(--line)}
+.gridBox th[scope=row]{text-align:left;min-width:110px}
+.gridBox td label{margin:0;display:grid;place-items:center;padding:4px}
+.gridBox td input{width:18px;height:18px;margin:0}
+.shortcutList{margin:0 0 14px}
+.shortcutList div{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.shortcutList dd{margin:0;text-align:right;color:var(--muted)}
+kbd{font:600 12px ui-monospace,monospace;background:var(--soft);color:var(--hot);padding:3px 6px;border-radius:5px;white-space:nowrap}
+details ul{margin:0;padding-left:20px;max-height:300px;overflow:auto;white-space:pre-wrap}

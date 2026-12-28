@@ -82,5 +82,5 @@ export function template(i:number,bilingual=true):Form{
  return f
 }
 export const titles=()=>[t('Untitled form','Formulario sin título'),t('Workshop feedback','Opiniones del taller'),t('Quick quiz','Prueba rápida'),t('Cost estimate','Presupuesto'),t('Event sign-up','Registro al evento'),...catalogue.map(entry=>localPair(entry[1]))]
-export const names=()=>[t('Short text','Texto breve'),t('Paragraph','Párrafo'),t('Single choice','Una opción'),t('Multiple choice','Varias opciones'),t('Number','Número'),t('Date','Fecha'),t('Email','Correo'),t('Rating','Valoración'),t('Calculation','Cálculo'),t('Section','Sección')]
+export const names=()=>[t('Short text','Texto breve'),t('Paragraph','Párrafo'),t('Single choice','Una opción'),t('Multiple choice','Varias opciones'),t('Dropdown','Lista desplegable'),t('Scale','Escala'),t('Grid','Cuadrícula'),t('Checkbox grid','Cuadrícula de casillas'),t('Number','Número'),t('Date','Fecha'),t('Time','Hora'),t('Email','Correo'),t('Rating','Valoración'),t('File','Archivo'),t('Calculation','Cálculo'),t('Section','Sección')]
 export const typeName=(q:Question)=>names()[types.indexOf(q.type)]

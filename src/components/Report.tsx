@@ -1,12 +1,13 @@
 import {useRef} from 'react'
 import {t} from '../language'
-import {choices,correctAnswer,gradedField,numeric,type Evaluation,type Form} from '../model'
+import {buckets,cell,choices,correctAnswer,gradedField,grids,numeric,shown as lines,type Evaluation,type Form} from '../model'
+import {warn} from '../private/workspace'
 import {printPaper,useStore} from '../store'
 import {Button,formStyle} from './ui'
 import {Cancel} from './dialogs/Messages'
 import {OfficeButtons,type Section} from './dialogs/Office'
 
-export type Result=Evaluation&{index:number;id:string}
+export type Result=Evaluation&{index:number;id:string;sent?:string}
 const passed=(f:Form,e:Evaluation)=>100*e.score>=e.max*(f.pass??70)
 export const passSummary=(f:Form,rows:Evaluation[])=>t('Passed · ','Aprobaron · ')+rows.filter(e=>passed(f,e)).length+' / '+rows.length+t('   Threshold · ','   Mínimo · ')+(f.pass??70)+'%'
 export const percent=(rows:Evaluation[])=>Math.round(rows.reduce((n,e)=>n+100*e.score/e.max,0)/rows.length)+'%'
@@ -29,10 +30,11 @@ function ReportBody({form,rows,individual,title}:{form:Form;rows:Result[];indivi
   {weak.map(s=><p key={s.q.id}>{s.q.label+' · '+(s.shown-s.correct)+t(' missed',' sin acierto')}</p>)}
   {stats.map(({q,shown,values,correct})=><section key={q.id}>
    <strong>{q.label}</strong>
-   {individual?<p>{values.flat().join(', ')||'—'}</p>:<>
+   {individual?<p>{values.flatMap(v=>lines(q,v)).join(', ')||'—'}</p>:<>
     <p>{t('Answered ','Respondidas ')+values.length+' / '+shown}</p>
     {numeric(q)&&!!values.length&&<div>{t('Average · ','Promedio · ')+Number(values.reduce((a,b)=>a+Number(b)/values.length,0).toFixed(3))}</div>}
-    {choices(q)&&q.options.map(option=><div key={option}>{option+' · '+values.filter(v=>Array.isArray(v)?v.includes(option):v===option).length}</div>)}
+    {(choices(q)||q.type==='scale')&&buckets(q).map(option=><div key={option}>{option+' · '+values.filter(v=>Array.isArray(v)?v.includes(option):v===option).length}</div>)}
+    {grids(q)&&q.rows!.map(row=><div key={row}>{row+' · '+q.options.map(column=>column+' '+values.filter(v=>v.includes(cell(row,column))).length).join(' · ')}</div>)}
    </>}
    {gradedField(q)&&<b>{individual?(correct?q.points:0)+' / '+q.points+' pts':t('Correct · ','Correctas · ')+correct+' / '+shown}</b>}
    {gradedField(q)&&q.feedback&&correct<shown&&<p>{q.feedback}</p>}
@@ -56,7 +58,7 @@ export function Report({rows,individual=false}:{rows:Result[];individual?:boolea
   <h2>{title}</h2>
   <div ref={preview} className="report" {...formStyle(form)}>{body}</div>
   <OfficeButtons sections={()=>reportSections(preview.current!)} suffix={title}/>
-  <Button className="primary" onClick={()=>printPaper(<div className="report paper" {...formStyle(form)}>{body}</div>)}>{t('Print report','Imprimir informe')}</Button>
+  <Button className="primary" onClick={()=>warn(()=>printPaper(<div className="report paper" {...formStyle(form)}>{body}</div>))}>{t('Print report','Imprimir informe')}</Button>
   <Cancel/>
  </>
 }

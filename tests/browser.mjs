@@ -74,7 +74,7 @@ for(const engine of [chromium,firefox]){
   await p.getByLabel('Quantity').fill('2')
   await p.getByLabel('Unit cost').fill('5')
   assert.equal(await p.locator('output').first().textContent(),'10')
-  await click('Templates');await click('Workshop feedback');await click('Continue')
+  await click('Templates');await click('Workshop feedback')
   await click('Preview')
   await p.getByLabel('Yes').check();await p.getByLabel('What should we explore next?').waitFor()
   await p.getByLabel('No',{exact:true}).check()

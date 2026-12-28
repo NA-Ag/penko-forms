@@ -1,4 +1,4 @@
-import {useState,type ButtonHTMLAttributes,type InputHTMLAttributes,type ReactNode} from 'react'
+import {useLayoutEffect,useRef,useState,type ButtonHTMLAttributes,type InputHTMLAttributes,type ReactNode} from 'react'
 import {paths,type IconName} from '../icons'
 import type {Form} from '../model'
 
@@ -32,6 +32,15 @@ export function Select({label,options,value,onChange}:{label:string;options:[str
  </select></label>
 }
 export const Row=({children}:{children:ReactNode})=><div className="row">{children}</div>
+/** A modal dialog. A blocked one cannot be dismissed. */
+export function Modal({className,blocked,onCancel,children}:{className?:string;blocked?:boolean;onCancel:()=>void;children:ReactNode}){
+ const ref=useRef<HTMLDialogElement>(null)
+ useLayoutEffect(()=>{ref.current!.showModal()},[])
+ return <dialog ref={ref} className={className}
+  onCancel={e=>{if(e.target===ref.current){e.preventDefault();if(!blocked)onCancel()}}}
+  onClose={e=>{if(e.target!==ref.current)return;if(blocked)ref.current.showModal();else onCancel()}}
+  onKeyDown={e=>{if(blocked&&e.key==='Escape')e.preventDefault()}}>{children}</dialog>
+}
 export const Logo=()=><img src={document.querySelector<HTMLLinkElement>('link[rel=icon]')?.href} alt="Penko Forms"/>
 /** Theme and layout attributes read by the stylesheet. */
 export function formStyle(f:Pick<Form,'theme'|'appearance'>){

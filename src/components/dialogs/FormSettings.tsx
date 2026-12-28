@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react'
 import {spanish,t} from '../../language'
-import {choices,gradedField,validate,type Appearance as Look,type Form,type Language} from '../../model'
+import {choices,gradedField,grids,validate,type Appearance as Look,type Form,type Language} from '../../model'
 import {change,close,useStore} from '../../store'
 import {Button,Check,DraftField,Select,TextField,formStyle} from '../ui'
 import {Action,Cancel} from './Messages'
@@ -41,7 +41,9 @@ export function Translations(){
    <summary>{q.label}</summary>
    <TextField label={t('Question','Pregunta')} maxLength={500} value={q.alt!.label} onChange={v=>edit(c=>{c.questions[i].alt!.label=v})}/>
    <TextField label={q.hint||t('Hint','Pista')} maxLength={1000} value={q.alt!.hint} onChange={v=>edit(c=>{c.questions[i].alt!.hint=v})}/>
-   {choices(q)&&<DraftField label={q.options.join(' · ')} multiline value={q.alt!.options} {...translated} onChange={v=>edit(c=>{c.questions[i].alt!.options=v})}/>}
+   {(['low','high'] as const).map(k=>q[k]&&<TextField key={k} label={q[k]!} maxLength={100} value={q.alt![k]??''} onChange={v=>edit(c=>{c.questions[i].alt![k]=v})}/>)}
+   {grids(q)&&<DraftField label={q.rows!.join(' · ')} multiline value={q.alt!.rows??[]} {...translated} onChange={v=>edit(c=>{c.questions[i].alt!.rows=v})}/>}
+   {(choices(q)||grids(q))&&<DraftField label={q.options.join(' · ')} multiline value={q.alt!.options} {...translated} onChange={v=>edit(c=>{c.questions[i].alt!.options=v})}/>}
   </details>)}
   <small className="error" role="alert">{failed&&t('Check the original and translated choices.','Revisa el original y las opciones traducidas.')}</small>
   <Button className="primary" onClick={apply}>{t('Apply','Aplicar')}</Button>

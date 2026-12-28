@@ -2,6 +2,7 @@ import {t} from '../../language'
 import {rules} from '../../model'
 import {close,set,useStore} from '../../store'
 import {Button,Row,symbols} from '../ui'
+import {showShortcuts} from '../Keyboard'
 import {CloseButton,PrivacyNotice} from './Messages'
 
 export function Flow(){
@@ -28,5 +29,5 @@ export function Flow(){
 export const Help=()=><>
  <h2>{t('How to use Forms','Cómo usar Forms')}</h2>
  <p>{t('Select a question to edit it. Add rules from earlier questions. Set an optional answer key to grade exact answers. Preview and save your project before sharing. Print includes all branches. Choose Save as PDF in the print dialog if available.','Selecciona una pregunta para editarla. Añade reglas con preguntas anteriores. Configura respuestas correctas para calificar coincidencias exactas. Revisa y guarda el proyecto antes de compartir. Imprimir incluye todas las ramas. Elige Guardar como PDF si está disponible.')}</p>
- <PrivacyNotice/><CloseButton/>
+ <PrivacyNotice/><Button onClick={showShortcuts}>{t('Keyboard shortcuts','Atajos de teclado')}</Button><CloseButton/>
 </>

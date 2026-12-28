@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {test} from 'vitest'
 import {template,titles} from '../src/catalogue'
 import {setSpanish} from '../src/language'
-import {accept,bundleQuestions,csv,displayOrder,evaluate,id,pageGroups,publicForm,question,scriptFields,swapBankLanguage,validate,version,type Answers,type Form,type Question} from '../src/model'
+import {accept,bundleQuestions,csv,displayOrder,evaluate,id,pageGroups,publicForm,question,questionText,readQuestions,scriptFields,swapBankLanguage,validate,version,type Answers,type Form,type Question} from '../src/model'
 
 const a=question('choice','Join?',['Yes','No']),b=question('number','Count'),c=question('number','Price'),d=question('total','Total')
 a.required=true;a.key='Yes';a.points=5
@@ -99,4 +99,25 @@ test('cross-language bank keeps translated dependencies and scoring',()=>{
  const state=evaluate(validate(workshop),{[qs[1].id]:'Sí'})
  assert.equal(state.score,1)
  assert.ok(state.visible.includes(qs[2].id))
+})
+test('scales, grids, times, files and own answers accept only what they offer',()=>{
+ const scale=question('scale','How likely?'),grid=question('grid','Rate',['Good','Bad']),boxes=question('checkgrid','Days',['Mon','Tue'])
+ grid.rows=['Food','Place'];boxes.rows=['Ana','Leo'];grid.required=true;scale.max=10;scale.min=0
+ const own:Question={...question('multiple','Pick',['A','B']),other:true},time=question('time','When'),file=question('file','Photo')
+ const form=validate({...f,questions:[scale,grid,boxes,own,time,file]})
+ const good:Answers={[scale.id]:'10',[grid.id]:['Food: Good','Place: Bad'],[boxes.id]:['Ana: Mon','Ana: Tue'],[own.id]:['A','Mine'],[time.id]:'23:59',[file.id]:['a.png','AAAA']}
+ assert.deepEqual(evaluate(form,good).errors,[])
+ const bad:Answers={[scale.id]:'11',[grid.id]:['Food: Good','Food: Bad'],[boxes.id]:['Zoe: Mon'],[own.id]:['Mine','Another'],[time.id]:'24:00',[file.id]:['a.png','<b>']}
+ assert.equal(evaluate(form,bad).errors.length,6)
+ assert.deepEqual(evaluate(form,{...good,[grid.id]:['Food: Good']}).errors,[grid.id])
+ assert.throws(()=>validate({...form,questions:[{...scale,max:99}]}))
+ assert.throws(()=>validate({...form,questions:[{...grid,rows:[]}]}))
+ assert.throws(()=>validate({...form,questions:[{...time,image:'https://example.org/a.png'}]}))
+ assert.throws(()=>validate({...form,questions:[{...time,image:'data:image/svg+xml;base64,AAAA'}]}))
+ validate({...form,questions:[{...time,image:'data:image/png;base64,AAAA'}]})
+})
+test('questions are read from pasted text',()=>{
+ const list=readQuestions('1. Your name\n\n2) Favourite colour?\n- Red\n- Blue\n• Green\nWhy?')
+ assert.deepEqual(list.map(q=>[q.type,q.label,q.options]),[['short','Your name',[]],['choice','Favourite colour?',['Red','Blue','Green']],['short','Why?',[]]])
+ assert.deepEqual(readQuestions(questionText(list)).map(q=>q.label),list.map(q=>q.label))
 })

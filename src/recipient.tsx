@@ -1,19 +1,27 @@
-import {useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {FormView} from './components/FormView'
 import {Button,Logo,Row,formStyle} from './components/ui'
 import {download} from './files'
 import {spanish,t,toggleLanguage,useLanguage} from './language'
-import {id,packReply,version,type Evaluation,type PublicForm} from './model'
+import {id,now,packReply,version,type Evaluation,type PublicForm} from './model'
 import './style.css'
 
 function Recipient({form}:{form:PublicForm}){
  useLanguage()
  const [reply]=useState(id),[result,setResult]=useState<''|'done'|'failed'>(''),status=useRef<HTMLParagraphElement>(null)
+ const [edited,setEdited]=useState(false)
+ // Answers live only on this page until they are downloaded.
+ useEffect(()=>{
+  if(!edited)return
+  const warn=(e:BeforeUnloadEvent)=>e.preventDefault()
+  window.addEventListener('beforeunload',warn)
+  return()=>window.removeEventListener('beforeunload',warn)
+ },[edited])
  async function send(state:Evaluation){
   try{
-   download(form.title+'.preply',await packReply(form,{format:'reply1',version:await version(form),id:reply,answers:state.answers}))
-   setResult('done')
+   download(form.title+'.preply',await packReply(form,{format:'reply1',version:await version(form),id:reply,answers:state.answers,sent:now()}))
+   setResult('done');setEdited(false)
   }catch{setResult('failed')}
   status.current?.scrollIntoView()
  }
@@ -24,7 +32,7 @@ function Recipient({form}:{form:PublicForm}){
  return <article {...formStyle(form)}>
   <Row><Logo/><b>Penko Forms</b><Button onClick={toggleLanguage}>{spanish()?'English':'Español'}</Button></Row>
   <p ref={status} className="notice" role="status">{message}</p>
-  <FormView form={form} printable onSubmit={send}/>
+  <FormView form={form} printable onEdit={()=>{setEdited(true);setResult('')}} onSubmit={send}/>
  </article>
 }
 document.documentElement.lang=spanish()?'es':'en'

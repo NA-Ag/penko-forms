@@ -2,7 +2,10 @@ import {useSyncExternalStore,type ReactNode} from 'react'
 import {flushSync} from 'react-dom'
 import {template} from './catalogue'
 import {t} from './language'
-import {accept,check,validate,version,type Form,type Question} from './model'
+import {accept,check,maxProject,validate,version,type Form,type Question} from './model'
+import {reset as endPrivate} from './private/workspace'
+import {adopt,leave,replaceSafely,touch,type Origin} from './saving/autosave'
+import {preference} from './saving/preferences'
 import {Alert,Confirm} from './components/dialogs/Messages'
 
 export type Mode='design'|'preview'|'results'
@@ -13,13 +16,14 @@ export interface State extends Snapshot{
 }
 
 export const narrow=()=>matchMedia('(max-width:1050px)').matches
-let state:State={form:template(1),at:0,mode:'design',past:[],future:[],dirty:false,panel:!narrow(),dark:false,dialog:null,paper:null}
+let state:State={form:template(1),at:0,mode:'design',past:[],future:[],dirty:false,panel:!narrow(),dark:preference('dark',false),dialog:null,paper:null}
 let mergeKey=''
 const listeners=new Set<()=>void>()
 
 export const getState=()=>state
 export function set(patch:Partial<State>){
  state={...state,...patch}
+ if(patch.dirty)touch()
  listeners.forEach(fn=>fn())
 }
 export function useStore(){
@@ -62,13 +66,20 @@ export function safe(action:()=>void){
  action()
 }
 
-export function fresh(form:Form){
- const apply=()=>{endEdit();set({form,at:0,past:[],future:[],dirty:false,mode:form.replies.length?'results':'design'})}
- if(state.dirty)confirmBox(t('Discard unsaved changes?','¿Descartar cambios sin guardar?'),apply)
+export const askDiscard=(action:()=>void)=>confirmBox(t('Discard unsaved changes?','¿Descartar cambios sin guardar?'),action)
+/** Puts a form on screen. A project that holds the key to encrypted replies is not kept readable in this browser. */
+export function load(form:Form,origin:Origin){
+ endPrivate();leave();endEdit()
+ set({form,at:0,past:[],future:[],dirty:false,mode:form.replies.length?'results':'design'})
+ adopt(form.privateKey?'protected':origin)
+}
+export function fresh(form:Form,origin:Origin='template'){
+ const apply=()=>load(form,origin)
+ if(state.dirty)replaceSafely(apply,()=>askDiscard(apply))
  else apply()
 }
 export async function parseProject(text:string):Promise<Form>{
- check(text.length<20000000)
+ check(text.length<maxProject)
  const next=validate(JSON.parse(text)),v=await version(next),ids=new Set<string>()
  check(Array.isArray(next.replies)&&next.replies.length<=5000)
  next.replies=next.replies.map(r=>{check(!ids.has(r.id));ids.add(r.id);return accept(next,v,r)})

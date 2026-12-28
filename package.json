@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "node tests/browser.mjs && node tests/extended.mjs && node tests/pages.mjs && node tests/catalogue.mjs"
+    "test:e2e": "node tests/browser.mjs && node tests/extended.mjs && node tests/pages.mjs && node tests/catalogue.mjs && node tests/saving.mjs && node tests/editing.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",
