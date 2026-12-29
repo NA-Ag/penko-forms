@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import {build,defineConfig,type Plugin,type Rollup} from 'vite'
+import {website} from './website'
 
 const local=(name:string)=>path.resolve(import.meta.dirname,name)
 const policy="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
@@ -46,7 +47,7 @@ function singleFile():Plugin{
   generateBundle(_,bundle){
    const {code,css}=parts(bundle),source=page(code,css)
    for(const name of Object.keys(bundle))delete bundle[name]
-   for(const fileName of ['index.html','Penko-Forms.html'])this.emitFile({type:'asset',fileName,source})
+   for(const fileName of ['index.html','Penko-Forms.html'])this.emitFile({type:'asset',fileName,source:fileName==='index.html'?website(source):source})
   }
  }
 }

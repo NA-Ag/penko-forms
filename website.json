@@ -1,0 +1,14 @@
+{
+  "name": "Penko Forms",
+  "url": "https://forms.penkosoftware.org/",
+  "code": "https://github.com/NA-Ag/penko-forms",
+  "title": "Penko Forms: free private form and quiz maker",
+  "description": "Make forms, surveys and quizzes without an account. Share a form as a file, collect the answers as files, and keep everything on your own device.",
+  "category": "BusinessApplication",
+  "intro": "A free form, survey and quiz maker where the answers never pass through a server.",
+  "points": [
+    "Choices, scales, grids, dates, files and pictures",
+    "Quizzes that grade themselves",
+    "Share a form as one file and collect the replies"
+  ]
+}
